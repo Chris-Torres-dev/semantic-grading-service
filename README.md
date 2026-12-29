@@ -1,7 +1,6 @@
 # Semantic Grading Microservice
 
-Grade short-answer and fill-in-the-blank responses by **meaning**, not spelling.
-`"H2O"` and `"water"` both count as correct.
+Grade short-answer and fill-in-the-blank responses by **meaning**, not exact spelling.
 
 A standalone FastAPI service that scores a student's free-text answer against the
 correct answer using **local embedding similarity** (`sentence-transformers`) —
@@ -23,7 +22,7 @@ Content-Type: application/json
 }
 ```
 
-Response:
+Example response (the numbers show the format; real scores depend on the model):
 
 ```json
 {
@@ -91,9 +90,9 @@ python demo.py
 Set in one place in `app/grader.py`:
 
 - **`correct_threshold = 0.60`** — at/above this, the answer means the same
-  thing. Chosen so paraphrases and notation swaps pass (`"H2O"` ≈ `"water"`,
-  `"distance over time"` ≈ `"speed = distance / time"`) while
-  topically-adjacent-but-wrong answers don't.
+  thing. The goal is to pass paraphrases and reject answers that are only on the
+  same topic. Very short answers can still land on the wrong side; see the
+  limitations below.
 - **`partial_threshold = 0.40`** — between the two, the answer is on the right
   track but incomplete; below it, wrong.
 
@@ -105,8 +104,8 @@ Pure embedding similarity on very short academic answers cannot fully separate
 true terse paraphrases (e.g. `"H2O"` vs `"water"`) from same-topic-but-wrong
 answers (e.g. `"photosynthesis"` vs `"mitochondria"`), because such terms are
 semantically adjacent. Terse synonyms may land in `"partial"` rather than
-`"correct"`. The optional LLM-judge fallback (scoped out of this task) is the
-intended way to close that gap.
+`"correct"`. A second check by a language model could close that gap; it is not
+included.
 
 ### Edge cases
 
@@ -161,8 +160,5 @@ semantic-grading-service/
 
 - Self-contained: builds nothing into the main backend, needs no DB, Firebase,
   or API base URL.
-- The stretch "LLM-judge fallback behind a flag" is intentionally **not**
-  included — the local-embedding path fully satisfies the core contract, and
-  adding an LLM call would introduce an external API dependency the task says
-  isn't required. The `correctThreshold` override hook leaves room to add it
-  later without changing the contract.
+- An LLM judge for borderline answers is not included. The `correctThreshold`
+  override leaves room to add one later without changing the contract.
